@@ -2,8 +2,9 @@
 
 A Supabase Edge Function that reads a receipt photo with a vision model and
 returns structured JSON. Two providers ship with it (Claude and OpenAI); the
-prompt, JSON shape and validation are shared, so swapping models is a setting,
-not a rewrite — see `providers.ts`. The app works without it: uploads use the free in-browser
+prompt, JSON shape (`schema.ts`) and validation are shared, so swapping models
+is a setting, not a rewrite — see `providers.ts`. Claude uses structured
+outputs, so its reply is guaranteed to match the schema. The app works without it: uploads use the free in-browser
 reader, and this only runs when someone presses **Improve with AI** in the
 review window.
 
@@ -11,8 +12,12 @@ review window.
 
 | Provider | Model | ≈ per receipt | 30-receipt trip |
 |---|---|---|---|
-| `anthropic` | claude-haiku-4-5 | $0.004 | ~12¢ |
+| `anthropic` | claude-haiku-5-5 | $0.0005 | ~2¢ |
 | `openai` | gpt-4.1-mini | $0.0015 | ~5¢ |
+
+Claude Haiku 5.5 counts the same image as somewhat more tokens than older
+models; the estimate allows for that. It runs at `effort: "low"`, which is
+enough for reading a receipt.
 
 Which reads *your* receipts better is an open question — compare them below.
 API credit is prepaid on both, so with auto-reload off you cannot be billed
@@ -36,11 +41,13 @@ stranger who finds the URL gets a 401.
    # which one to use by default (optional; defaults to whichever key exists)
    npx supabase secrets set RECEIPT_PROVIDER=anthropic
    # override the model (optional)
-   npx supabase secrets set ANTHROPIC_MODEL=claude-haiku-4-5
+   npx supabase secrets set ANTHROPIC_MODEL=claude-haiku-5-5
    npx supabase secrets set OPENAI_MODEL=gpt-4.1-mini
    ```
 
 3. **Deploy the function:**
+
+   From the project root (the CLI finds it in `supabase/functions/`):
 
    ```bash
    npx supabase functions deploy parse-receipt
@@ -48,7 +55,7 @@ stranger who finds the URL gets a 401.
 
    No Docker needed for recent CLI versions. If yours insists on it, create the
    function in the dashboard instead (Edge Functions → Deploy a new function)
-   and paste in `index.ts`.
+   and add all three files: `index.ts`, `providers.ts` and `schema.ts`.
 
    `SUPABASE_URL` and `SUPABASE_ANON_KEY` are provided automatically; the
    function uses them to check the caller is signed in.

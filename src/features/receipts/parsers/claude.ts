@@ -91,7 +91,7 @@ async function authHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/** POSTs the image to `VITE_RECEIPT_API_URL` (see server/parse-receipt) for Claude-vision extraction. */
+/** POSTs the image to `VITE_RECEIPT_API_URL` (see supabase/functions/parse-receipt) for Claude-vision extraction. */
 export const claudeParser: ReceiptParser = {
   name: 'claude',
   async parse(file, onProgress) {

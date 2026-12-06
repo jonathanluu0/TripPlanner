@@ -133,10 +133,11 @@ VITE_RECEIPT_API_URL=https://your-project.supabase.co/functions/v1/parse-receipt
 ├── supabase/                       # Database (see supabase/README.md)
 │   ├── schemas/                    # Source of truth: one file per table / function
 │   ├── migrations/                 # Timestamped changes applied to Supabase
-│   └── tests/                      # pgTAP security tests
-├── server/
-│   └── parse-receipt/
-│       ├── index.ts                # Deno Edge Function (Claude vision)
+│   ├── tests/                      # pgTAP security tests
+│   └── functions/parse-receipt/    # Deno Edge Function (Claude vision)
+│       ├── index.ts                # Request handling, auth, prompt
+│       ├── providers.ts            # Claude / OpenAI calls
+│       ├── schema.ts               # Receipt JSON shape
 │       └── README.md               # Deploy & test instructions
 ├── .env.example                    # Environment template
 ├── README.md                        # This file
@@ -209,7 +210,7 @@ netlify deploy --prod --dir=dist
 
 ### Backend (Supabase)
 
-See **[server/parse-receipt/README.md](server/parse-receipt/README.md)** for Edge Function deployment.
+See **[supabase/functions/parse-receipt/README.md](supabase/functions/parse-receipt/README.md)** for Edge Function deployment.
 
 ## Architecture
 
@@ -271,4 +272,4 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_...      # or the legacy anon key
 - [Full design spec](docs/DESIGN.md)
 - [Backend comparison](docs/BACKEND_OPTIONS.md)
 - [Supabase database](supabase/README.md)
-- [Receipt parser deployment](server/parse-receipt/README.md)
+- [Receipt parser deployment](supabase/functions/parse-receipt/README.md)

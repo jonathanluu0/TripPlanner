@@ -3,9 +3,10 @@
 // Deploy:  supabase functions deploy parse-receipt
 // Secrets: supabase secrets set ANTHROPIC_API_KEY=sk-ant-...   (or OPENAI_API_KEY=sk-...)
 //
-// Provider is pluggable (see providers.ts): Claude Haiku 4.5 (~$0.004/receipt)
-// or GPT-4.1 mini (~$0.0015/receipt). Set RECEIPT_PROVIDER, or pass
-// {"provider":"openai"} in the request to compare them on the same photo.
+// Provider is pluggable (see providers.ts): Claude Haiku 5.5 (~$0.0005/receipt,
+// JSON shape guaranteed by structured outputs) or GPT-4.1 mini
+// (~$0.0015/receipt). Set RECEIPT_PROVIDER, or pass {"provider":"openai"} in
+// the request to compare them on the same photo.
 //
 // Only users signed in to this Supabase project can call it — the caller's
 // token is checked before any credit is spent, so a stranger who finds the URL
@@ -39,6 +40,8 @@ interface ParsedReceipt {
   confidence: number;
 }
 
+// Claude gets the JSON shape from structured outputs (schema.ts); the example
+// object here is for OpenAI, which only gets "some JSON object" enforced.
 const PROMPT = `Read this receipt and return ONLY a JSON object, no other text.
 
 {
@@ -146,12 +149,15 @@ async function toBase64(buffer: ArrayBuffer): Promise<string> {
   return btoa(binary);
 }
 
-/** The model is asked for strict JSON; this makes sure we can trust what we got. */
-function coerce(raw: string): ParsedReceipt {
-  const jsonText = raw.trim().startsWith("{") ? raw : raw.match(/\{[\s\S]*\}/)?.[0];
-  if (!jsonText) throw new HttpError(502, "Could not read the receipt");
-
-  const obj = JSON.parse(jsonText) as Record<string, unknown>;
+/**
+ * Normalizes the provider's JSON. Claude's already matches the schema; OpenAI's
+ * is only guaranteed to be an object, so every field is checked and defaulted.
+ */
+function coerce(raw: unknown): ParsedReceipt {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new HttpError(502, "Could not read the receipt");
+  }
+  const obj = raw as Record<string, unknown>;
   const cents = (value: unknown): number => {
     const n = Math.round(Number(value));
     return Number.isFinite(n) ? n : 0;

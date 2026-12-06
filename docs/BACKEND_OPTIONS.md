@@ -344,7 +344,7 @@ After upload, `app/pages/ReceiptUpload.tsx` routes the receipt to a parser. Thre
 - Returns merchant, date, items, tax, tip, fees, total, confidence.
 - **Accuracy:** 95%+ on legible receipts.
 - **Setup:** Supabase Edge Function or custom Node.js endpoint.
-- **Code:** `server/parse-receipt/index.ts` (Deno/Edge Function included).
+- **Code:** `supabase/functions/parse-receipt/index.ts` (Deno/Edge Function included).
 
 **Pros:** High accuracy, understands context, handles messy receipts, extracts fine details (tax/tips/fees).
 **Cons:** Small per-call cost (≈$0.01), requires Anthropic key (server-side), 1–2s latency.
