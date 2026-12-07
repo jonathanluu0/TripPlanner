@@ -27,11 +27,8 @@ Split receipts evenly among attendees. See running balances and a minimal settle
 # Clone and install
 npm install
 
-# Copy environment template
-cp .env.example .env
-
-# Edit .env with your backend choice
-# (see env vars section below)
+# Create .env with your settings
+# (see Environment variables below)
 
 # Start dev server
 npm run dev
@@ -48,30 +45,27 @@ npm run preview  # test production build locally
 
 ## Environment variables
 
-Create a `.env` file (copy from `.env.example`):
+Create a `.env` file in the project root (it is git-ignored) with:
 
 ```bash
-# Backend choice: 'supabase' | 'firebase' | 'custom' | 'local'
+# Where trips are stored: 'local' (default, this browser only) | 'supabase'
 VITE_BACKEND=supabase
 
-# Supabase (required if VITE_BACKEND=supabase)
+# Supabase project (only needed when VITE_BACKEND=supabase)
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGc...
+VITE_SUPABASE_ANON_KEY=sb_publishable_...
 
-# Receipt parser: 'tesseract' (default, client-side) | 'claude' (server, recommended)
-VITE_RECEIPT_PARSER=claude
+# Receipt parser: 'tesseract' (default, in-browser OCR) | 'claude' (Edge Function) | 'manual'
+VITE_RECEIPT_PARSER=tesseract
 
-# If using Claude parser, URL to your Edge Function or server endpoint
+# Clean up receipt photos before OCR (grayscale, resize, contrast, deskew, crop): 'on' (default) | 'off'
+VITE_RECEIPT_PREPROCESS=on
+
+# The receipt Edge Function; enables "Improve with AI" (see the parse-receipt README)
 VITE_RECEIPT_API_URL=https://your-project.supabase.co/functions/v1/parse-receipt
-
-# Firebase (optional, if VITE_BACKEND=firebase)
-# VITE_FIREBASE_PROJECT_ID=your-project
-# VITE_FIREBASE_API_KEY=AIzaSy...
-# etc.
-
-# Custom backend API (optional, if VITE_BACKEND=custom)
-# VITE_API_URL=https://api.example.com
 ```
+
+The same variables go in Vercel → Project Settings → Environment Variables for deploys.
 
 ## Folder layout
 
@@ -138,7 +132,6 @@ VITE_RECEIPT_API_URL=https://your-project.supabase.co/functions/v1/parse-receipt
 │   └── parse-receipt/
 │       ├── index.ts                # Deno Edge Function (Claude vision)
 │       └── README.md               # Deploy & test instructions
-├── .env.example                    # Environment template
 ├── README.md                        # This file
 ├── package.json
 ├── tsconfig.json
@@ -232,7 +225,8 @@ See **[server/parse-receipt/README.md](server/parse-receipt/README.md)** for Edg
 ## Deploying the MVP (Supabase + Vercel)
 
 Guest mode: every visitor gets an anonymous Supabase account, so friends join with
-an invite code without signing up. Google sign-in can be added later.
+an invite code without signing up. Google sign-in is optional on top of that, and
+upgrades a guest in place — same user id, same trips.
 
 **1. Supabase**
 
@@ -259,12 +253,63 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_...      # or the legacy anon key
 3. Deploy, then add the deployed URL in Supabase under Authentication → URL Configuration.
 
 `vercel.json` rewrites every path to `index.html` so invite links like `/join/K7Q2MX` work.
+Vercel bakes `VITE_*` variables in at build time, so adding or changing one needs a
+redeploy — not just a page refresh.
+
+**4. Google sign-in (optional, recommended)**
+
+Without it the app still works; see the guest-mode limits below for what it fixes.
+
+1. **Google Cloud** → [console.cloud.google.com](https://console.cloud.google.com) → APIs &
+   Services → Credentials → Create Credentials → OAuth client ID → *Web application*.
+   Under **Authorized redirect URIs** add only Supabase's callback:
+
+   ```
+   https://<ref>.supabase.co/auth/v1/callback
+   ```
+
+   Copy the client ID and client secret.
+
+2. **Supabase** → Authentication → Sign In / Providers → **Google**: enable it and paste
+   the client ID and secret.
+
+3. **Same page, enable manual linking.** This is the setting that makes a guest's trips
+   survive signing in: `linkIdentity` attaches Google to the anonymous account already in
+   the browser instead of creating a second one. Without it, signing in silently starts a
+   fresh account and the guest's trips become unreachable.
+
+4. **Authentication → URL Configuration** → add both origins to **Redirect URLs**:
+
+   ```
+   http://localhost:5173/**
+   https://<your-project>.vercel.app/**
+   ```
+
+   Set **Site URL** to the Vercel URL. The app redirects to `/auth/callback`, which the
+   SPA rewrite in `vercel.json` already serves.
+
+Nothing to add to `.env` — the app offers Google sign-in whenever the provider is enabled
+on the Supabase side.
+
+**What signing in changes**
+
+| | Guest | Signed in with Google |
+|---|---|---|
+| Where the account lives | This browser's storage | Supabase, reachable anywhere |
+| Clearing site data | Trips become unreachable | Sign back in, trips are there |
+| Same trips on your phone | No | Yes |
+| Joining with an invite code | Yes | Yes |
 
 **Guest-mode limits**
 
-- A guest identity lives in one browser: clearing site data or switching devices means
-  joining with the code again and re-claiming your name.
+- A guest identity lives in one browser. If you still have the invite code you can rejoin
+  the trip from a new browser as a new person — but the code is only shown *inside* the
+  trip, so losing the browser usually means losing the way back in. Trip-creator rights
+  (currently the only account that can delete a trip) don't transfer either.
 - Anyone with the invite code can join the trip — that's the intended trade-off for an MVP.
+- Linking fails if that Google account is already attached to a different guest (you linked
+  on your laptop, then tried again from a phone's guest session). The app detects this and
+  offers to sign in as the existing account instead, leaving the phone's guest trips behind.
 
 ## Links
 

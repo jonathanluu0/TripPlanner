@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import { IconMap, IconMoon, IconSun } from '@tabler/icons-react';
 import { useTripStore } from '../store/tripStore';
+import { AccountMenu } from './Account';
 
 function ColorSchemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
@@ -76,6 +77,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Group gap="sm" wrap="nowrap">
               {tripMatch?.params.tripId && <TripSwitcher currentTripId={tripMatch.params.tripId} />}
               <ColorSchemeToggle />
+              <AccountMenu />
             </Group>
           </Group>
         </Container>

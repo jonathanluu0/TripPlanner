@@ -26,6 +26,7 @@ import {
   IconTicket,
 } from '@tabler/icons-react';
 import { useTripStore } from '../store/tripStore';
+import { GuestTripsNotice } from '../components/Account';
 import { MemberAvatar } from '../components/MemberAvatar';
 import { formatDateRange } from '../lib/dates';
 import { INVITE_CODE_ALPHABET, normalizeInviteCode } from '../lib/ids';
@@ -235,6 +236,8 @@ export function HomePage() {
           </Button>
         </Group>
       </Group>
+
+      <GuestTripsNotice />
 
       {trips.length === 0 ? (
         <Card padding="xl">
