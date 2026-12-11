@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Avatar,
@@ -15,7 +15,6 @@ import {
 } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useDisclosure } from '@mantine/hooks';
-import { backendKind } from '../backend';
 import {
   IconBed,
   IconCalendar,
@@ -207,20 +206,12 @@ function JoinWithCode() {
 
 export function HomePage() {
   const tripsMap = useTripStore((s) => s.trips);
-  const demoSeeded = useTripStore((s) => s.demoSeeded);
-  const seedDemoTrip = useTripStore((s) => s.seedDemoTrip);
   const [createOpened, createHandlers] = useDisclosure(false);
 
   const trips = useMemo(
     () => Object.values(tripsMap).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [tripsMap],
   );
-
-  // First run: seed a demo trip so the app isn't empty. Only in local mode —
-  // with Supabase it would create a demo trip in the database for every guest.
-  useEffect(() => {
-    if (backendKind === 'local' && trips.length === 0 && !demoSeeded) seedDemoTrip();
-  }, [trips.length, demoSeeded, seedDemoTrip]);
 
   return (
     <Stack gap="lg">
@@ -246,12 +237,7 @@ export function HomePage() {
             <Text c="dimmed" size="sm" ta="center">
               Create a trip and share the invite code with your friends.
             </Text>
-            <Group>
-              <Button onClick={createHandlers.open}>Create trip</Button>
-              <Button variant="default" onClick={() => seedDemoTrip()}>
-                Load demo trip
-              </Button>
-            </Group>
+            <Button onClick={createHandlers.open}>Create trip</Button>
           </Stack>
         </Card>
       ) : (

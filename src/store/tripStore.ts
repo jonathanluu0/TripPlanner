@@ -45,8 +45,6 @@ export interface TripState {
   trips: Record<ID, Trip>;
   /** Which member "I" am in each trip on this device (set on create/join). */
   meByTrip: Record<ID, ID>;
-  /** True once the demo trip has been seeded, so deleting it doesn't re-seed. */
-  demoSeeded: boolean;
 
   // Trips
   createTrip(input: CreateTripInput): Trip;
@@ -60,7 +58,6 @@ export interface TripState {
   joinTripByCode(code: string, name: string): JoinResult | null;
   /** Mark an existing member as "me" on this device (claiming a placeholder). */
   setMe(tripId: ID, memberId: ID): void;
-  seedDemoTrip(): Trip;
 
   // Members
   addMember(tripId: ID, name: string): Member;
@@ -207,7 +204,6 @@ export const useTripStore = create<TripState>()(
       return {
         trips: {},
         meByTrip: {},
-        demoSeeded: false,
 
         /* ---------- trips ---------- */
 
@@ -258,12 +254,6 @@ export const useTripStore = create<TripState>()(
 
         setMe(tripId, memberId) {
           set((s) => ({ meByTrip: { ...s.meByTrip, [tripId]: memberId } }));
-        },
-
-        seedDemoTrip() {
-          const trip = buildDemoTrip();
-          set((s) => ({ trips: { ...s.trips, [trip.id]: trip }, demoSeeded: true }));
-          return trip;
         },
 
         /* ---------- members ---------- */
@@ -459,7 +449,7 @@ export const useTripStore = create<TripState>()(
       version: 1,
       storage: createJSONStorage(() => localStorage),
       // Only persist data, not actions.
-      partialize: (s) => ({ trips: s.trips, meByTrip: s.meByTrip, demoSeeded: s.demoSeeded }),
+      partialize: (s) => ({ trips: s.trips, meByTrip: s.meByTrip }),
     },
   ),
 );
@@ -478,64 +468,4 @@ export function membersById(trip: Trip | undefined): Record<ID, Member> {
   const map: Record<ID, Member> = {};
   for (const m of trip?.members ?? []) map[m.id] = m;
   return map;
-}
-
-/* ------------------------------------------------------------------ */
-/* Demo data                                                           */
-/* ------------------------------------------------------------------ */
-
-/** "Tahoe Weekend": 6 members, 2 cars, 3 sleeping spots, one confirmed receipt. */
-function buildDemoTrip(): Trip {
-  const trip = makeTrip({
-    name: 'Tahoe Weekend',
-    destination: 'South Lake Tahoe, CA',
-    startDate: '2026-10-09',
-    endDate: '2026-10-11',
-    memberNames: ['Jon', 'Alex', 'Priya', 'Sam', 'Maya', 'Diego'],
-  });
-  const [jon, alex, priya, sam, maya, diego] = trip.members.map((m) => m.id);
-
-  trip.cars = [
-    { id: newId(), label: "Jon's Civic", seats: 5, driverIds: [jon], passengerIds: [alex, priya] },
-    { id: newId(), label: "Maya's RAV4", seats: 5, driverIds: [maya], passengerIds: [sam] },
-  ];
-  trip.sleepingSpots = [
-    { id: newId(), kind: 'Bedroom', label: 'Master bedroom', capacity: 2, occupantIds: [jon, alex] },
-    { id: newId(), kind: 'Bedroom', label: 'Loft', capacity: 2, occupantIds: [priya, maya] },
-    { id: newId(), kind: 'Couch', label: 'Living room couch', capacity: 1, occupantIds: [sam] },
-  ];
-  // Diego is intentionally unassigned so the "not in a car / bed" badges show.
-  void diego;
-
-  // Items 8700 + tax 740 + tip 1500 + fee 300 = 11240 (matches computed total)
-  trip.receipts = [
-    {
-      id: newId(),
-      merchant: 'Safeway',
-      date: '2026-10-09',
-      items: [
-        { id: newId(), name: 'Burger patties (12)', basePrice: 2400, quantity: 1, extras: [] },
-        { id: newId(), name: 'Buns', basePrice: 450, quantity: 2, extras: [] },
-        { id: newId(), name: 'Firewood bundle', basePrice: 800, quantity: 3, extras: [] },
-        {
-          id: newId(),
-          name: 'Chips & salsa',
-          basePrice: 1250,
-          quantity: 2,
-          extras: [{ id: newId(), label: 'Guac', amount: 250 }],
-        },
-      ],
-      tax: 740,
-      tip: 1500,
-      fees: [{ id: newId(), label: 'Delivery fee', amount: 300 }],
-      total: 11240,
-      paidById: jon,
-      split: { mode: 'even', count: 6, participantIds: [] },
-      status: 'confirmed',
-      parser: 'manual',
-      confidence: 1,
-      createdAt: nowIso(),
-    },
-  ];
-  return trip;
 }
